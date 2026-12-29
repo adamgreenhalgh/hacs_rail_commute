@@ -7,7 +7,12 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import RailCommuteConfigEntry, RailCommuteCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RailCommuteConfigEntry) -> bool:

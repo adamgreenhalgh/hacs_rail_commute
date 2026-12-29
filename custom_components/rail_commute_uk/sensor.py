@@ -17,10 +17,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_CHANGE, CONF_NAMES
+from .const import CONF_CHANGE, CONF_HOME, CONF_NAMES, TICKET_ANY
 from .coordinator import RailCommuteConfigEntry, RailCommuteCoordinator
 from .entity import DIRECTIONS, DirectionEntity, RailCommuteEntity
 from .planner import LONDON, Journey
+from .restrictions import (
+    CHECKED,
+    OFF_PEAK,
+    RAILCARD_URL,
+    code_applies,
+    describe,
+    limits_apply,
+)
 
 PARALLEL_UPDATES = 0
 MAX_JOURNEYS = 6
@@ -98,6 +106,7 @@ async def async_setup_entry(
                 for description in SENSORS
             ),
             ElizabethSensor(coordinator, "elizabeth_line"),
+            TicketRulesSensor(coordinator, "ticket_rules"),
         ]
     )
 
@@ -200,3 +209,53 @@ class ElizabethSensor(RailCommuteEntity, SensorEntity):
         """Return the reason for any disruption."""
         status = self.coordinator.data.elizabeth
         return {"reason": status.reason if status else None}
+
+
+class TicketRulesSensor(RailCommuteEntity, SensorEntity):
+    """What the chosen ticket allows."""
+
+    @property
+    def available(self) -> bool:
+        """The rules do not depend on the feed."""
+        return True
+
+    @property
+    def native_value(self) -> str:
+        """Summarise the ticket."""
+        coordinator = self.coordinator
+        names = coordinator.config_entry.data[CONF_NAMES]
+        ticket = coordinator.ticket
+        parts = [
+            "Any train" if ticket == TICKET_ANY else f"Split at {names[ticket]}",
+        ]
+        if coordinator.off_peak_code in OFF_PEAK:
+            parts.append(f"off-peak {coordinator.off_peak_code}")
+        if coordinator.railcard:
+            parts.append("Network Railcard")
+        return ", ".join(parts)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Set out the rules and where they come from."""
+        coordinator = self.coordinator
+        data = coordinator.config_entry.data
+        split = None if coordinator.ticket == TICKET_ANY else coordinator.ticket
+        start = split or data[CONF_HOME]
+        code = OFF_PEAK.get(coordinator.off_peak_code)
+        today = dt_util.utcnow().astimezone(LONDON).date()
+        return {
+            "rules": describe(
+                code,
+                coordinator.railcard,
+                split_name=data[CONF_NAMES].get(split),
+                start_crs=start,
+                start_name=data[CONF_NAMES].get(start, start),
+            ),
+            "off_peak_limits_today": bool(code and code_applies(code, today)),
+            "railcard_limits_today": coordinator.railcard and limits_apply(today),
+            "sources": [
+                *([code.url] if code else []),
+                *([RAILCARD_URL] if coordinator.railcard else []),
+            ],
+            "rules_checked": CHECKED,
+        }

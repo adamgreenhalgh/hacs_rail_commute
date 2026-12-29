@@ -24,7 +24,9 @@
       "reauth_confirm": {
         "title": "API key rejected",
         "description": "Enter a new consumer key for Live Departure Board.",
-        "data": { "api_key": "API key" },
+        "data": {
+          "api_key": "API key"
+        },
         "data_description": {
           "api_key": "The consumer key for Live Departure Board."
         }
@@ -57,24 +59,57 @@
     }
   },
   "device": {
-    "to_work": { "name": "To work" },
-    "to_home": { "name": "To home" }
+    "to_work": {
+      "name": "To work"
+    },
+    "to_home": {
+      "name": "To home"
+    }
   },
   "entity": {
     "binary_sensor": {
-      "disruption": { "name": "Disruption" }
+      "disruption": {
+        "name": "Disruption"
+      }
     },
     "select": {
-      "ticket": { "name": "Ticket" }
+      "ticket": {
+        "name": "Ticket"
+      },
+      "off_peak_code": {
+        "name": "Time limits"
+      }
     },
     "sensor": {
-      "next_train": { "name": "Next train" },
-      "leave_by": { "name": "Leave by" },
-      "arrival": { "name": "Arrival" },
-      "platform": { "name": "Platform" },
-      "route": { "name": "Route" },
-      "delay": { "name": "Delay" },
-      "elizabeth_line": { "name": "Elizabeth line" }
+      "next_train": {
+        "name": "Next train"
+      },
+      "leave_by": {
+        "name": "Leave by"
+      },
+      "arrival": {
+        "name": "Arrival"
+      },
+      "platform": {
+        "name": "Platform"
+      },
+      "route": {
+        "name": "Route"
+      },
+      "delay": {
+        "name": "Delay"
+      },
+      "elizabeth_line": {
+        "name": "Elizabeth line"
+      },
+      "ticket_rules": {
+        "name": "Ticket rules"
+      }
+    },
+    "switch": {
+      "network_railcard": {
+        "name": "Network Railcard"
+      }
     }
   }
 }

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -134,7 +135,7 @@ async def test_entities_and_ticket_switch(
 
 async def test_options_keep_ticket(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Timings apply at once and leave the ticket alone."""
-    await entry.runtime_data.async_set_ticket("MAI")
+    await entry.runtime_data.async_set_option("ticket", "MAI")
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
@@ -208,11 +209,55 @@ async def test_rate_limit(
     assert hass.states.get("sensor.to_work_next_train").state == "unavailable"
 
 
-async def test_readme_card(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    """The dashboard card in the README renders."""
+async def test_readme_dashboard(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Every entity in the README dashboard exists, and its cards render."""
     readme = (Path(__file__).parent.parent / "README.md").read_text()
-    source = re.search(r"content: \|\n(.*?)```", readme, re.S)[1]
-    source = "\n".join(line.removeprefix("  ") for line in source.splitlines())
-    text = Template(source, hass).async_render(parse_result=False)
-    print(text)
+    block = re.search(r"```yaml\n(type: vertical-stack.*?)```", readme, re.S)[1]
+    entities, rules, trains = yaml.safe_load(block)["cards"]
+    for item in entities["entities"]:
+        assert hass.states.get(item["entity"]), item
+
+    def render(card: dict) -> str:
+        return Template(card["content"], hass).async_render(parse_result=False)
+
+    text = render(trains)
     assert "| 07:10 | 07:10 | 4 | Change at Reading (10 min) | 08:18 |" in text
+    await entry.runtime_data.async_set_option("off_peak_code", "FO")
+    await entry.runtime_data.async_set_option("network_railcard", True)
+    text = render(rules) + render(trains)
+    print(text)
+    assert "- Your train must call at Twyford\n- Going in" in text
+    assert "- 07:10: Network Railcard: not valid before 10:00" in text
+    assert "No trains you can use" in text
+
+
+async def test_time_limits(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Off-peak and railcard choices hide trains and explain why."""
+    # The fixture's date has no off-peak limits, but the railcard still has.
+    await entry.runtime_data.async_set_option("off_peak_code", "FO")
+    assert hass.states.get("sensor.to_work_next_train").attributes["journeys"]
+    rules = hass.states.get("sensor.rail_commute_ticket_rules")
+    assert rules.state == "Split at Twyford, off-peak FO"
+    assert rules.attributes["off_peak_limits_today"] is False
+    assert "leaving Twyford before 09:11" in rules.attributes["rules"][1]
+
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": "switch.rail_commute_network_railcard"},
+        blocking=True,
+    )
+    state = hass.states.get("sensor.to_work_next_train")
+    assert state.state == "unknown"
+    assert state.attributes["skipped"][0]["reason"] == (
+        "Network Railcard: not valid before 10:00"
+    )
+    assert hass.states.get("binary_sensor.to_work_disruption").state == "off"
+
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.rail_commute_time_limits", "option": "No time limits"},
+        blocking=True,
+    )
+    assert entry.runtime_data.off_peak_code == "none"

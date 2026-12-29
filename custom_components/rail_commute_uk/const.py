@@ -21,8 +21,11 @@ CONF_WALK = "walk_minutes"
 CONF_MIN_CHANGE = "min_change_minutes"
 CONF_ONWARD = "onward_minutes"
 CONF_TICKET = "ticket"
+CONF_OFF_PEAK = "off_peak_code"
+CONF_RAILCARD = "network_railcard"
 
 TICKET_ANY = "any"
+OFF_PEAK_NONE = "none"
 
 DEFAULT_WALK = 10
 DEFAULT_MIN_CHANGE = 5

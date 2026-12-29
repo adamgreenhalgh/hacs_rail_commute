@@ -1,15 +1,40 @@
 {
   "entity": {
     "select": {
-      "ticket": { "default": "mdi:ticket-confirmation" }
+      "ticket": {
+        "default": "mdi:ticket-confirmation"
+      },
+      "off_peak_code": {
+        "default": "mdi:clock-alert-outline"
+      }
     },
     "sensor": {
-      "next_train": { "default": "mdi:train" },
-      "leave_by": { "default": "mdi:walk" },
-      "arrival": { "default": "mdi:map-marker-check" },
-      "platform": { "default": "mdi:sign-direction" },
-      "route": { "default": "mdi:transit-connection-variant" },
-      "elizabeth_line": { "default": "mdi:subway-variant" }
+      "next_train": {
+        "default": "mdi:train"
+      },
+      "leave_by": {
+        "default": "mdi:walk"
+      },
+      "arrival": {
+        "default": "mdi:map-marker-check"
+      },
+      "platform": {
+        "default": "mdi:sign-direction"
+      },
+      "route": {
+        "default": "mdi:transit-connection-variant"
+      },
+      "elizabeth_line": {
+        "default": "mdi:subway-variant"
+      },
+      "ticket_rules": {
+        "default": "mdi:ticket-percent-outline"
+      }
+    },
+    "switch": {
+      "network_railcard": {
+        "default": "mdi:card-account-details-outline"
+      }
     }
   }
 }

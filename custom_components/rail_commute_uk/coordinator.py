@@ -28,16 +28,20 @@ from .const import (
     CONF_LONDON,
     CONF_MIN_CHANGE,
     CONF_NAMES,
+    CONF_OFF_PEAK,
+    CONF_RAILCARD,
     CONF_SPLITS,
     CONF_TICKET,
     DEFAULT_MIN_CHANGE,
     DOMAIN,
     MAX_OFFSET,
+    OFF_PEAK_NONE,
     PAGE_SIZE,
     TICKET_ANY,
     UPDATE_INTERVAL,
 )
 from .planner import Plan, Service, make_plan, merge, minutes, parse_board
+from .restrictions import OFF_PEAK, make_rule
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,11 +81,22 @@ class RailCommuteCoordinator(DataUpdateCoordinator[RailCommuteData]):
         ticket = self.config_entry.options.get(CONF_TICKET, default)
         return ticket if ticket in splits else TICKET_ANY
 
-    async def async_set_ticket(self, ticket: str) -> None:
-        """Remember the ticket and plan again."""
+    @property
+    def off_peak_code(self) -> str:
+        """Return the off-peak restriction code in use, or none."""
+        code = self.config_entry.options.get(CONF_OFF_PEAK, OFF_PEAK_NONE)
+        return code if code in OFF_PEAK else OFF_PEAK_NONE
+
+    @property
+    def railcard(self) -> bool:
+        """Return whether the ticket has a Network Railcard discount."""
+        return bool(self.config_entry.options.get(CONF_RAILCARD, False))
+
+    async def async_set_option(self, key: str, value: str | bool) -> None:
+        """Remember a choice about the ticket and plan again."""
         self.hass.config_entries.async_update_entry(
             self.config_entry,
-            options={**self.config_entry.options, CONF_TICKET: ticket},
+            options={**self.config_entry.options, key: value},
         )
         await self.async_refresh()
 
@@ -122,6 +137,12 @@ class RailCommuteCoordinator(DataUpdateCoordinator[RailCommuteData]):
             minutes=self.config_entry.options.get(CONF_MIN_CHANGE, DEFAULT_MIN_CHANGE)
         )
         now = dt_util.utcnow()
+        rule = make_rule(
+            OFF_PEAK.get(self.off_peak_code),
+            self.railcard,
+            to_london=near_home,
+            ticket_from=split,
+        )
 
         # Splits lie between the change and London, so on that leg ask only
         # for trains that call there. The API returns 10 trains at a time.
@@ -138,11 +159,14 @@ class RailCommuteCoordinator(DataUpdateCoordinator[RailCommuteData]):
         ]
         connections: list[Service] = []
         if arrivals:
+            # With time limits the first valid train may be the last one listed.
+            arrivals.sort()
+            last = arrivals[-1] if rule else arrivals[:5][-1]
             connections = await self._board(
                 change,
                 second_filter,
                 min(arrivals),
-                sorted(arrivals)[min(len(arrivals), 5) - 1] + timedelta(minutes=30),
+                last + timedelta(minutes=30),
             )
         return make_plan(
             departures,
@@ -153,6 +177,8 @@ class RailCommuteCoordinator(DataUpdateCoordinator[RailCommuteData]):
             split_name=data[CONF_NAMES].get(split),
             min_change=min_change,
             now=now,
+            rule=rule,
+            origin=origin,
         )
 
     async def _async_update_data(self) -> RailCommuteData:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -74,6 +74,8 @@ class Journey:
     second: Service | None = None
     change_arrival: datetime | None = None
     missed: Service | None = None
+    # Code of the station the journey starts from.
+    origin: str = ""
 
     @property
     def departure(self) -> datetime:
@@ -96,6 +98,10 @@ class Journey:
     def uncertain(self) -> bool:
         """Return whether a train is delayed with no estimate."""
         return self.first.uncertain or bool(self.second and self.second.uncertain)
+
+
+# Returns why a ticket is not valid for a journey, or None if it is.
+type Rule = Callable[[Journey], str | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,6 +267,8 @@ def _best(
     destination: str,
     split: str | None,
     min_change: timedelta,
+    rule: Rule | None,
+    origin: str,
 ) -> Journey | None:
     """Return the best journey that starts on the given train."""
     if first.cancelled:
@@ -273,7 +281,11 @@ def _best(
         and not through[-1].cancelled
         and (split is None or _calls_at(through, split))
     ):
-        direct = Journey(first, through[-1].scheduled, through[-1].expected)
+        direct = Journey(
+            first, through[-1].scheduled, through[-1].expected, origin=origin
+        )
+        if rule and rule(direct):
+            direct = None
 
     best: Journey | None = None
     to_change = first.path_to(change)
@@ -298,14 +310,18 @@ def _best(
                 and not _calls_at(onward, split)
             ):
                 continue
-            if best is None or onward[-1].expected < best.arrival:
-                best = Journey(
-                    first,
-                    onward[-1].scheduled,
-                    onward[-1].expected,
-                    second,
-                    arrival,
-                )
+            candidate = Journey(
+                first,
+                onward[-1].scheduled,
+                onward[-1].expected,
+                second,
+                arrival,
+                origin=origin,
+            )
+            if rule and rule(candidate):
+                continue
+            if best is None or candidate.arrival < best.arrival:
+                best = candidate
 
     if direct and best:
         return best if best.arrival + DIRECT_PREFERENCE <= direct.arrival else direct
@@ -319,6 +335,8 @@ def _with_timetable(
     destination: str,
     split: str | None,
     min_change: timedelta,
+    rule: Rule | None,
+    origin: str,
 ) -> Journey:
     """Compare a journey with the timetable to find its delay and lost changes."""
     planned = _best(
@@ -328,6 +346,8 @@ def _with_timetable(
         destination,
         split,
         min_change,
+        rule,
+        origin,
     )
     if planned is None:
         return journey
@@ -362,6 +382,8 @@ def make_plan(
     split_name: str | None,
     min_change: timedelta,
     now: datetime,
+    rule: Rule | None = None,
+    origin: str = "",
 ) -> Plan:
     """Work out which trains are worth catching with the chosen ticket."""
     plan = Plan()
@@ -369,20 +391,43 @@ def make_plan(
     for service in departures:
         if service.expected < now - timedelta(minutes=1):
             continue
-        journey = _best(service, connections, change, destination, split, min_change)
-        if journey is not None:
+
+        def best(
+            with_split: str | None, with_rule: Rule | None, train: Service = service
+        ) -> Journey | None:
+            return _best(
+                train,
+                connections,
+                change,
+                destination,
+                with_split,
+                min_change,
+                with_rule,
+                origin,
+            )
+
+        if journey := best(split, rule):
             found.append(
                 _with_timetable(
-                    journey, connections, change, destination, split, min_change
+                    journey,
+                    connections,
+                    change,
+                    destination,
+                    split,
+                    min_change,
+                    rule,
+                    origin,
                 )
             )
         elif service.cancelled:
             plan.skipped.append(
                 Skipped(service, "cancelled", service.reason or "Cancelled")
             )
-        elif split and _best(
-            service, connections, change, destination, None, min_change
-        ):
+        elif rule and (blocked := best(split, None)):
+            plan.skipped.append(
+                Skipped(service, "time", rule(blocked) or "Not valid at this time")
+            )
+        elif split and best(None, None):
             plan.skipped.append(
                 Skipped(service, "ticket", f"Does not call at {split_name or split}")
             )

@@ -43,7 +43,9 @@ class DisruptionSensor(DirectionEntity, BinarySensorEntity):
         reasons: list[str] = []
         journey = self.journey
         if journey is None:
-            reasons.append("No suitable trains found")
+            # Waiting for off-peak to start is not a fault.
+            if not any(item.kind == "time" for item in self.plan.skipped):
+                reasons.append("No suitable trains found")
         else:
             if journey.uncertain:
                 reasons.append("Delayed, with no estimate yet")
