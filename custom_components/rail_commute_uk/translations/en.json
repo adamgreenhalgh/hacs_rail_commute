@@ -1,0 +1,80 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Your commute",
+        "description": "Get a free key at {url}: subscribe to **Live Departure Board**, open its Specification tab and copy the consumer key.",
+        "data": {
+          "api_key": "API key",
+          "home": "Home station",
+          "change": "Change at",
+          "london": "London terminal",
+          "splits": "Split-ticket stations",
+          "onward_name": "Final station"
+        },
+        "data_description": {
+          "api_key": "The consumer key for Live Departure Board.",
+          "home": "Three-letter station code.",
+          "change": "Where you change when there is no suitable direct train.",
+          "london": "Where you change for the Elizabeth line.",
+          "splits": "Codes separated by commas. They must be between the change and London. The first is the default ticket.",
+          "onward_name": "Used as a label only."
+        }
+      },
+      "reauth_confirm": {
+        "title": "API key rejected",
+        "description": "Enter a new consumer key for Live Departure Board.",
+        "data": { "api_key": "API key" },
+        "data_description": {
+          "api_key": "The consumer key for Live Departure Board."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the Rail Data Marketplace. Try again shortly.",
+      "invalid_auth": "That key was rejected. Check it is the consumer key for Live Departure Board.",
+      "invalid_station": "One of the station codes was not recognised.",
+      "same_station": "Home, change and London must be different stations."
+    },
+    "abort": {
+      "already_configured": "This commute is already set up.",
+      "reauth_successful": "The key has been updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Timings",
+        "data": {
+          "walk_minutes": "Home to the platform",
+          "min_change_minutes": "Shortest change between trains",
+          "onward_minutes": "Between the London terminal and your final station"
+        },
+        "data_description": {
+          "onward_minutes": "Include the walk to the Elizabeth line, the wait and the ride."
+        }
+      }
+    }
+  },
+  "device": {
+    "to_work": { "name": "To work" },
+    "to_home": { "name": "To home" }
+  },
+  "entity": {
+    "binary_sensor": {
+      "disruption": { "name": "Disruption" }
+    },
+    "select": {
+      "ticket": { "name": "Ticket" }
+    },
+    "sensor": {
+      "next_train": { "name": "Next train" },
+      "leave_by": { "name": "Leave by" },
+      "arrival": { "name": "Arrival" },
+      "platform": { "name": "Platform" },
+      "route": { "name": "Route" },
+      "delay": { "name": "Delay" },
+      "elizabeth_line": { "name": "Elizabeth line" }
+    }
+  }
+}

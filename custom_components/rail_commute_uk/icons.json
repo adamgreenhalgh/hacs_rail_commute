@@ -1,0 +1,15 @@
+{
+  "entity": {
+    "select": {
+      "ticket": { "default": "mdi:ticket-confirmation" }
+    },
+    "sensor": {
+      "next_train": { "default": "mdi:train" },
+      "leave_by": { "default": "mdi:walk" },
+      "arrival": { "default": "mdi:map-marker-check" },
+      "platform": { "default": "mdi:sign-direction" },
+      "route": { "default": "mdi:transit-connection-variant" },
+      "elizabeth_line": { "default": "mdi:subway-variant" }
+    }
+  }
+}

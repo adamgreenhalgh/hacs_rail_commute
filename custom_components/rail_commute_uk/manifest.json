@@ -1,0 +1,11 @@
+{
+  "domain": "rail_commute_uk",
+  "name": "Rail Commute UK",
+  "codeowners": ["@adamgreenhalgh"],
+  "config_flow": true,
+  "documentation": "https://github.com/adamgreenhalgh/hacs_rail_commute",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/adamgreenhalgh/hacs_rail_commute/issues",
+  "version": "0.1.0"
+}
