@@ -94,7 +94,7 @@ actions:
 ## Tests
 
 ```sh
-pip install pytest-homeassistant-custom-component
+pip install -r requirements_test.txt
 python -m pytest
 ```
 
